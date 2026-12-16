@@ -1,0 +1,3 @@
+<?php require 'bootstrap.php'; admin(); $b=body(); $id=(int)($b['order_id']??0); $decision=$b['decision']??''; $note=trim($b['note']??'');
+if(!$id || !in_array($decision,['approved','rejected','under_review'],true)) out(['error'=>'Invalid review data'],422);
+$pdo->beginTransaction(); try{$q=$pdo->prepare('UPDATE orders SET status=?,review_note=?,reviewed_by=?,reviewed_at=NOW() WHERE id=?');$q->execute([$decision,$note,$_SESSION['admin_id'],$id]); if(!$q->rowCount()) throw new Exception('Order not found'); $q=$pdo->prepare('INSERT INTO order_reviews(order_id,admin_id,decision,note) VALUES(?,?,?,?)');$q->execute([$id,$_SESSION['admin_id'],$decision,$note]);$pdo->commit();out(['ok'=>true]);}catch(Throwable $e){$pdo->rollBack();out(['error'=>$e->getMessage()],400);}
